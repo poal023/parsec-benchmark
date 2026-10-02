@@ -45,6 +45,20 @@
 #include <stdio.h>
 #include <assert.h>
 
+/* gem5 ROI markers. Enabled by the hooks Makefile (make GEM5=1 [GEM5_FS=1]).
+ * GEM5    : ROI begin/end issue m5_hypercall(1999/2000) (SE mode, instruction ABI).
+ * GEM5_FS : same hypercalls through the MMIO (_addr) ABI; bench_begin/bench_end
+ *           map/unmap the m5 op region. GEM5_FS takes precedence over GEM5. */
+#if defined(GEM5)
+#include <gem5/m5ops.h>
+#if defined(GEM5_FS)
+#include "m5_mmap.h"
+#endif
+/* Must match BEGIN_ROI_HYPERCALL / END_ROI_HYPERCALL in power_thermal_roi.py. */
+#define GEM5_ROI_BEGIN_HYPERCALL 1999
+#define GEM5_ROI_END_HYPERCALL   2000
+#endif //GEM5
+
 #if ENABLE_TIMING
 #include <sys/time.h>
 /** \brief Time at beginning of execution of Region-of-Interest.
@@ -152,6 +166,17 @@ void __parsec_bench_begin(enum __parsec_benchmark __bench) {
     sched_setaffinity(0, sizeof(mask), &mask);
   }
   #endif //ENABLE_SETAFFINITY
+
+  #if defined(GEM5) && defined(GEM5_FS)
+  #if defined(__x86_64__)
+  m5op_addr = 0xFFFF0000;
+  #elif defined(__aarch64__) || defined(__riscv)
+  m5op_addr = 0x10010000;
+  #else
+  #error "GEM5_FS: unknown m5op address for this architecture"
+  #endif
+  map_m5_mem();
+  #endif //GEM5_FS
 }
 
 void __parsec_bench_end() {
@@ -168,6 +193,10 @@ void __parsec_bench_end() {
   printf(HOOKS_PREFIX" Total time spent in ROI: %.6fs\n", time_end-time_begin);
   #endif //ENABLE_TIMING
   printf(HOOKS_PREFIX" Terminating\n");
+
+  #if defined(GEM5) && defined(GEM5_FS)
+  unmap_m5_mem();
+  #endif //GEM5_FS
 }
 
 void __parsec_roi_begin() {
@@ -195,6 +224,13 @@ void __parsec_roi_begin() {
   #if ENABLE_PTLSIM_TRIGGER
   ptlcall_switch_to_sim();
   #endif //ENABLE_PTLSIM_TRIGGER
+
+  //Last, so the hook's own bookkeeping stays outside the measured window
+  #if defined(GEM5_FS)
+  m5_hypercall_addr(GEM5_ROI_BEGIN_HYPERCALL);
+  #elif defined(GEM5)
+  m5_hypercall(GEM5_ROI_BEGIN_HYPERCALL);
+  #endif //GEM5
 }
 
 
@@ -206,6 +242,13 @@ void __parsec_roi_end() {
   assert(num_roi_ends==1);
   assert(num_bench_ends==0);
   #endif //DEBUG
+
+  //First, so the hook's own bookkeeping stays outside the measured window
+  #if defined(GEM5_FS)
+  m5_hypercall_addr(GEM5_ROI_END_HYPERCALL);
+  #elif defined(GEM5)
+  m5_hypercall(GEM5_ROI_END_HYPERCALL);
+  #endif //GEM5
 
   #if ENABLE_SIMICS_MAGIC
   MAGIC_BREAKPOINT;

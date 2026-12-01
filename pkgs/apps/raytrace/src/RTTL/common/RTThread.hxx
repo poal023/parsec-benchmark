@@ -30,6 +30,17 @@ _INLINE int atomic_add(atomic_t *v, const int c) {
   }                                                              
   return e;
 }
+#elif defined(__aarch64__)
+// Single-instruction LSE atomic (the closest match to x86 `lock xadd`);
+// returns the new value, like the x86 branch below.
+_INLINE int atomic_add(atomic_t *v, const int c) {
+  int old;
+  __asm__ __volatile__(".arch_extension lse\n\tldaddal %w2, %w0, %1"
+                       : "=&r"(old), "+Q"(*v)
+                       : "r"(c)
+                       : "memory");
+  return old + c;
+}
 #else
 _INLINE int atomic_add(atomic_t *v, const int c) {
   int i = c;

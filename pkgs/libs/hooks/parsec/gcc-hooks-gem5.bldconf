@@ -1,0 +1,8 @@
+#!/bin/bash
+
+# gcc-hooks-gem5.bldconf - configuration file for PARSEC (gem5 SE ROI hooks)
+
+source ${PARSECDIR}/pkgs/libs/hooks/parsec/gcc-hooks.bldconf
+
+# Build the static hooks library with gem5 ROI markers (see src/Makefile).
+build_env="GEM5=1 GEM5_FS=0 GEM5_ROOT=${GEM5_ROOT:-${PARSECDIR}/../gem5-pm}"

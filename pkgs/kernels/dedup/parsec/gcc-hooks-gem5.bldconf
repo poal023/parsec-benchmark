@@ -1,0 +1,13 @@
+#!/bin/bash
+
+# gcc-hooks-gem5.bldconf - dedup only needs OpenSSL's headers (SHA-1 is bundled
+# in src/openssl), and the bundled OpenSSL has no aarch64 Configure target, so
+# drop the ssl package and use the image's libssl-dev headers.
+
+source ${PARSECDIR}/pkgs/kernels/dedup/parsec/gcc-hooks.bldconf
+
+build_deps="hooks zlib"
+
+# -I. makes <openssl/sha.h> in sha_locl.h resolve to the bundled header, not
+# the system OpenSSL 3 one, whose declarations conflict.
+CFLAGS="${CFLAGS} -I."

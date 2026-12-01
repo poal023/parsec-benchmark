@@ -1,0 +1,5 @@
+#!/bin/bash
+
+# gcc-hooks-gem5-fs.bldconf - configuration file for PARSEC (gem5 FS ROI hooks)
+
+source ${PARSECDIR}/ext/splash2x/apps/ocean_ncp/parsec/gcc-hooks-gem5.bldconf

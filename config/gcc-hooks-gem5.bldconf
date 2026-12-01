@@ -1,0 +1,17 @@
+#!/bin/bash
+
+# gcc-hooks-gem5.bldconf - configuration file for PARSEC
+
+source ${PARSECDIR}/config/gcc-hooks.bldconf
+
+# gem5 (SE/FS) additions on top of gcc-hooks.
+# Static: gem5 SE has no dynamic loader setup here. Scalar FP: McPAT has no SIMD
+# model and the power script's SIMD guard trips otherwise.
+GEM5_ROOT="${GEM5_ROOT:-${PARSECDIR}/../gem5-pm}"
+M5_LIBDIR="${GEM5_ROOT}/util/m5/build/${M5_ARCH:-arm64}/out"
+CFLAGS="${CFLAGS} -O3 -fno-tree-vectorize"
+CXXFLAGS="${CXXFLAGS} -O3 -fno-tree-vectorize"
+# -no-pie: libtool drops -static, and libm5.a is non-PIC (absolute relocations).
+LDFLAGS="${LDFLAGS} -static -no-pie -L${M5_LIBDIR}"
+# libm5 must come after libhooks on the link line.
+LIBS="${LIBS} -lm5"

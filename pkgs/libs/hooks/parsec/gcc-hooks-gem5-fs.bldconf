@@ -1,0 +1,8 @@
+#!/bin/bash
+
+# gcc-hooks-gem5-fs.bldconf - configuration file for PARSEC (gem5 FS ROI hooks)
+
+source ${PARSECDIR}/pkgs/libs/hooks/parsec/gcc-hooks-gem5.bldconf
+
+# FS mode: m5_hypercall_addr + map_m5_mem/unmap_m5_mem (see src/Makefile).
+build_env="GEM5=1 GEM5_FS=1 GEM5_ROOT=${GEM5_ROOT:-${PARSECDIR}/../gem5-pm}"
